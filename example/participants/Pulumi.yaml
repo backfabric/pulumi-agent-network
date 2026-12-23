@@ -1,0 +1,3 @@
+name: participants
+description: The agents and the programs they use.
+runtime: nodejs

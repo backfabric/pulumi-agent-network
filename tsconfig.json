@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@backfabric/pulumi-agent-network": [
+        "src/index.ts"
+      ],
+      "@backfabric/pulumi-agent-network/kubernetes": [
+        "src/kubernetes/index.ts"
+      ],
+      "@backfabric/pulumi-agent-network/*": [
+        "src/*.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "example/**/*.ts",
+    "tests/**/*.ts"
+  ]
+}

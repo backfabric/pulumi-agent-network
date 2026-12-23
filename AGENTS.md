@@ -1,0 +1,29 @@
+# AGENTS.md
+
+Pulumi modules for networks of AI agents. What they do and how they are used: [README.md](README.md).
+
+## What belongs here
+
+A module belongs here when all three are true:
+
+1. It is about a network of agents: it helps to set one up, connect it or run something on it.
+2. Somebody else can use it as it is.
+3. Every module can be left out: whoever does not use it gets nothing of it, and the rest still works. A module takes what it needs from others as an argument, such as a `Database` or an `Entrance`.
+
+Add a module when a network that runs needs it, not in advance.
+
+The description of a network, `src/language.ts` and what `src/connections.ts` derives from it, does not know Kubernetes. The building blocks that do are in `src/kubernetes/`.
+
+## Boundary
+
+- This repository is public and knows no particular network. Names, domains, mail addresses, peer IDs, tailnets, machines and secrets belong to the repository of the network that uses it. When one is needed here, it becomes an argument or a stack setting.
+- Examples and tests use the invented network in `example/` with documentation values: `example.com`, `example.org`, 192.0.2.0/24.
+- Commit messages, issues and pull requests follow the same rule.
+
+## Versions
+
+Every merge to `main` that changes the package releases a new version by itself. The title of a pull request becomes the commit, so it decides the version: `feat:` or a breaking change (`feat!:`, `fix!:`) raises the middle number while the package is below 1.0; `fix:`, `perf:` and `refactor:` raise the last; `docs:`, `test:`, `ci:` and `chore:` release nothing.
+
+## Checks
+
+`nix develop`, then `npm ci && npm run check && npm test && npm run preview`.

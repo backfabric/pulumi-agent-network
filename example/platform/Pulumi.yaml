@@ -1,0 +1,3 @@
+name: platform
+description: What the network runs on. Knows nothing about individual agents.
+runtime: nodejs
