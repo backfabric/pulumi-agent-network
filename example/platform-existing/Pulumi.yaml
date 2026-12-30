@@ -1,0 +1,3 @@
+name: platform-existing
+description: The platform on a PostgreSQL and an entrance that are already there. One node is enough.
+runtime: nodejs

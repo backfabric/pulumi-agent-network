@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  // Pulumi reads the target only from this file, not through "extends".
+  "compilerOptions": { "target": "ES2022" }
+}

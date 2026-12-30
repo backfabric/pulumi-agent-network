@@ -19,6 +19,8 @@
     "./kubernetes": "./dist/kubernetes/index.js",
     "./agent": "./dist/agent.js",
     "./agentmesh": "./dist/agentmesh.js",
+    "./existing-entrance": "./dist/existing-entrance.js",
+    "./existing-postgres": "./dist/existing-postgres.js",
     "./participants": "./dist/participants.js",
     "./postgres": "./dist/postgres.js",
     "./tailscale": "./dist/tailscale.js"
@@ -34,6 +36,12 @@
       ],
       "agentmesh": [
         "./dist/agentmesh.d.ts"
+      ],
+      "existing-entrance": [
+        "./dist/existing-entrance.d.ts"
+      ],
+      "existing-postgres": [
+        "./dist/existing-postgres.d.ts"
       ],
       "participants": [
         "./dist/participants.d.ts"

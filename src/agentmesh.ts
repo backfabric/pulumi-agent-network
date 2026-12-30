@@ -164,7 +164,7 @@ export function deployAgentMesh(args: { database: Database; entrance?: Entrance 
 
   // --- Traffic ----------------------------------------------------------------------------------
 
-  const outside = args.entrance ? [args.entrance.from] : [];
+  const outside = args.entrance?.from ?? [];
   // Pods that use the admin token: the policy Job and the manual peer enrollment.
   const operatorPods = {
     matchExpressions: [{ key: "app.kubernetes.io/name", operator: "In", values: ["agentmesh-policy", "agentmesh-peer-enrollment"] }],

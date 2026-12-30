@@ -63,7 +63,7 @@ export function deployTailscale({ tailnet }: { tailnet: string }): Entrance {
   };
   return {
     routerHost: `mesh-router.${tailnet}`,
-    from: pods(labels, "tailscale"),
+    from: [pods(labels, "tailscale")],
     publish({ namespace, api, routerLabels }) {
       const options = { provider: provider(), parent: namespace, dependsOn: ingress };
       new k8s.networking.v1.Ingress("mesh-api", {

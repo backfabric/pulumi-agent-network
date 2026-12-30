@@ -13,7 +13,7 @@
         });
       in {
         default = pkgs.mkShell {
-          packages = [ pulumiCli pkgs.nodejs_22 ];
+          packages = [ pulumiCli pkgs.nodejs_22 pkgs.postgresql ]; # PostgreSQL for the tests.
           PULUMI_IGNORE_AMBIENT_PLUGINS = "true";
           PULUMI_SKIP_UPDATE_CHECK = "true";
         };

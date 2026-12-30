@@ -43,8 +43,10 @@ Take the ones you need.
 | `…/participants` | Runs everyone in the description and applies their permissions |
 | `…/agentmesh` | [Agent Mesh](https://github.com/google/agentmesh), which carries the calls and refuses the rest |
 | `…/agent` | Runs an agent from any image that serves A2A and follows [a small contract](src/agent.ts); [omp-a2a](https://github.com/backfabric/omp-a2a) is one |
-| `…/postgres` | A PostgreSQL cluster of three instances with a database per program. Agent Mesh needs a `Database`: this one or your own |
-| `…/tailscale` | Lets programs outside the cluster join through a tailnet. Without an `Entrance`, only programs inside can |
+| `…/existing-postgres` | A database per program on [a PostgreSQL that you already have](#your-own-postgresql). Agent Mesh needs a `Database`: from here or from `…/postgres` |
+| `…/postgres` | A PostgreSQL cluster of three instances with a database per program |
+| `…/existing-entrance` | Lets programs outside the cluster join through [a VPN or load balancer that you already have](#your-own-entrance). Without an `Entrance`, only programs inside can |
+| `…/tailscale` | The same through a tailnet, which it sets up |
 | `…/kubernetes` | Building blocks for programs of your own: a closed namespace, and a Pod with a Mesh identity |
 
 ## Use it
@@ -64,15 +66,17 @@ platform/        what the network runs on; one Pulumi project
 participants/    the agents and the programs they use; another Pulumi project
 ```
 
-There are two projects so that a change to an agent never touches the database or the Mesh controller. Run `pulumi up` in `platform/`, then in `participants/`. Each applies its own part of the Mesh policy and leaves the other's alone.
+[`platform-existing/`](example/platform-existing/index.ts) can take the place of `platform/`: it uses a PostgreSQL and an entrance that you already have, and one node is enough for it.
 
-The modules run on K3s and rely on its `local-path` storage and default Service network. Settings of both stacks:
+There are two projects so that a change to an agent never touches the database or the Mesh controller. Run `pulumi up` in the platform's directory, then in `participants/`. Each applies its own part of the Mesh policy and leaves the other's alone.
+
+Settings of both stacks:
 
 | Setting | Value |
 |---|---|
 | `cluster:context` | kubectl context to use; there is no default |
 
-Settings of `platform`:
+Settings of the platform:
 
 | Setting | Value |
 |---|---|
@@ -80,7 +84,87 @@ Settings of `platform`:
 | `cluster:apiServers` | list of CIDRs in which the API servers listen on port 6443 |
 | `tailscaleOauth` (secret) | for `tailscale`: `{"client_id", "client_secret"}` of the Tailscale operator |
 
-`postgres` needs three schedulable nodes. `tailscale` needs a tailnet whose policy defines `tag:k3s-tailnet-operator`, `tag:k3s-tailnet-proxy` and `tag:k3s-tailnet-service`.
+### What the cluster needs
+
+- K3s with Kubernetes 1.34 or later, its `local-path` storage and its default Service network.
+- One node. `postgres` needs three schedulable nodes and `tailscale` needs two.
+- For `tailscale`, a tailnet whose policy defines `tag:k3s-tailnet-operator`, `tag:k3s-tailnet-proxy` and `tag:k3s-tailnet-service`.
+- Anonymous access to the cluster's public signing keys, and to nothing else.
+
+The last one is a setting of K3s. The Mesh controller checks who joins against the cluster's public signing keys. It reads them without logging in, which K3s refuses by default. Allow it for these two addresses with this file on every K3s server:
+
+```yaml
+# /etc/rancher/k3s/authentication.yaml
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+anonymous:
+  enabled: true
+  conditions:
+    - path: /.well-known/openid-configuration
+    - path: /openid/v1/jwks
+```
+
+```yaml
+# /etc/rancher/k3s/config.yaml
+kube-apiserver-arg:
+  - authentication-config=/etc/rancher/k3s/authentication.yaml
+```
+
+Restart K3s afterwards. The keys can only check identities, not create them. Do not use `anonymous-auth=true` instead: it lets anonymous requests through to every address and leaves the rest to RBAC.
+
+### Your own PostgreSQL
+
+```ts
+const postgres = existingPostgres({
+  adminSecret: { namespace: "postgres", name: "postgres-admin" },
+  reachableAt: { namespace: "postgres", podLabels: { app: "postgres" }, port: 5432 },
+});
+deployAgentMesh({ database: postgres.database("agentmesh") });
+```
+
+The server may run in the cluster, on the host or in a cloud. `postgres.database(id)` gives one program a login and a database of its own, created by a Job inside the cluster. The program gets a Secret with its connection string in `dsn`, never the admin's.
+
+**The admin user** needs `CREATEDB` and `CREATEROLE`, not superuser rights:
+
+```sql
+CREATE ROLE network_admin LOGIN CREATEDB CREATEROLE PASSWORD '…';
+```
+
+**`adminSecret`** exists before `pulumi up`, which must be allowed to read it:
+
+| Key | Value |
+|---|---|
+| `url` | `postgresql://USER:PASSWORD@HOST:PORT/DATABASE`, with special characters percent-encoded. The cluster's Pods must be able to reach HOST; programs get the same one |
+| `ca.crt` | Optional: the CA that signed the server's certificate. With it, every connection uses `sslmode=verify-full`; without it, the `sslmode` of `url` |
+
+The Job runs in the namespace of this Secret. Pulumi reads the Secret to learn the server's address, so its values are also in the Pulumi state, encrypted.
+
+**`reachableAt`** is where NetworkPolicies let traffic out to: the labels of the server's Pods, or `{ cidr, port }` for a server elsewhere. `port` is the one the server itself listens on, even if a Service in front of it has another. If the server's namespace also restricts incoming traffic, let in Pods with the label `backfabric.dev/postgres: "true"` from any namespace; the Job and the programs have it.
+
+Good to know:
+
+- Removing a database from the code keeps the database, its data and its login.
+- To change a password, run `pulumi up --replace URN` with the URN of the program's `RandomPassword`, such as `agentmesh-postgres`; `pulumi stack --show-urns` lists them.
+- Only the program's own login and the admin user may connect to its database. Databases that were there before keep their rights, and PostgreSQL lets every login connect to those by default. To close one, its owner runs `REVOKE CONNECT ON DATABASE … FROM PUBLIC`.
+- The server gets each password as a SCRAM verifier, so that its logs never contain one. A service that accepts only plain passwords in `ALTER ROLE` does not work.
+
+### Your own entrance
+
+```ts
+deployAgentMesh({
+  database,
+  entrance: existingEntrance({ host: "mesh.example.com", allowFrom: ["192.0.2.0/24"] }),
+});
+```
+
+This runs a second router for programs outside the cluster and announces it as `/dns4/mesh.example.com/tcp/4501`. How connections get there is up to you: a VPN, a load balancer or something else. Have it pass them on to these ClusterIP Services in the namespace `agentmesh`, whose names do not change:
+
+| Service | Port | What it is |
+|---|---|---|
+| `agentmesh` | 8080 | The controller's HTTP API, without TLS |
+| `agentmesh-router-external` | 4501 | The router, reached at `host` |
+
+`allowFrom` lists the CIDRs that may reach both ports. NetworkPolicies see the address a connection has when it arrives at the Pod: behind a proxy or a load balancer that translates addresses, that is the proxy's address, not the client's.
 
 ## Develop
 

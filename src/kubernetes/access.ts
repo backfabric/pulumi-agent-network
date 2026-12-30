@@ -48,6 +48,12 @@ export const internet: Access = {
   }],
 };
 
+/** Looking up names in the cluster's DNS. */
+export const dns: EgressRule = {
+  to: [pods({ "k8s-app": "kube-dns" }, "kube-system")],
+  ports: [{ protocol: "UDP", port: 53 }, { protocol: "TCP", port: 53 }],
+};
+
 /** A namespace that denies all traffic except DNS and the listed access, for Pods labelled with `allow`. */
 export function closedNamespace(name: string, ...access: Access[]): k8s.core.v1.Namespace {
   const namespace = new k8s.core.v1.Namespace(name, {
@@ -57,10 +63,7 @@ export function closedNamespace(name: string, ...access: Access[]): k8s.core.v1.
   networkPolicy(namespace, `${name}-default`, {
     podSelector: {},
     policyTypes: ["Ingress", "Egress"],
-    egress: [{
-      to: [pods({ "k8s-app": "kube-dns" }, "kube-system")],
-      ports: [{ protocol: "UDP", port: 53 }, { protocol: "TCP", port: 53 }],
-    }],
+    egress: [dns],
   });
   for (const a of access) {
     networkPolicy(namespace, `${name}-${a.name}`, {

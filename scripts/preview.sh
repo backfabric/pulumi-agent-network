@@ -33,6 +33,11 @@ pulumi config set --secret tailscaleOauth '{"client_id":"preview","client_secret
 pulumi preview --non-interactive
 render platform
 
+echo "=== platform-existing"
+stack platform-existing
+pulumi preview --non-interactive
+render platform-existing
+
 echo "=== participants"
 stack participants
 pulumi preview --non-interactive
