@@ -52,10 +52,10 @@ Take the ones you need.
 ## Use it
 
 ```sh
-npm install github:backfabric/pulumi-agent-network#v0.2.0
+npm install @backfabric/pulumi-agent-network
 ```
 
-The [releases](https://github.com/backfabric/pulumi-agent-network/releases) list the versions and what changed. Before 1.0, a new middle number may break your code and a new last number should not. `package-lock.json` keeps the exact commit.
+The [versions](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions) are on npm. Before 1.0, a new middle number may break your code and a new last number should not. `package-lock.json` keeps the exact version.
 
 Keep your network in a repository of its own. [`example/`](example) is a complete one:
 
