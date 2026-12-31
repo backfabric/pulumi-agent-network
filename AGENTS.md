@@ -26,12 +26,13 @@ The description of a network, `src/language.ts` and what `src/connections.ts` de
 
 A change to what a module offers, needs or is called updates every place that describes it, in the same piece of work:
 
-- [README.md](README.md), the reference, and `example/`, which `npm run preview` renders.
-- <https://backfabric.dev/software/>, a short introduction in [backfabric.dev](https://github.com/backfabric/backfabric.dev), `src/software.njk`. It links to the headings `What the cluster needs`, `Your own PostgreSQL`, `Your own entrance`, `Models` and `Tools` of the README. A push there publishes, so it follows the release.
+- [`docs/`](docs), the documentation. It comes with the package, and <https://backfabric.dev/docs/> shows it as of the latest release. The sidebar is in [backfabric.dev](https://github.com/backfabric/backfabric.dev), `docs/astro.config.mjs`: a new page needs a line there. What breaks goes into `docs/upgrading.md`.
+- `example/`, which `npm run preview` renders, and the short [README.md](README.md).
+- <https://backfabric.dev/software/>, the introduction, `src/software.njk` in backfabric.dev.
 
 ## Versions
 
-Every merge to `main` that changes the package publishes a new version on npm by itself. npm trusts the workflow `main.yml` for that; there is no token. The title of a pull request becomes the commit, so it decides the version: `feat:` or a breaking change (`feat!:`, `fix!:`) raises the middle number while the package is below 1.0; `fix:`, `perf:` and `refactor:` raise the last; `docs:`, `test:`, `ci:` and `chore:` release nothing.
+Every merge to `main` that changes the package publishes a new version on npm by itself. npm trusts the workflow `main.yml` for that; there is no token. The title of a pull request becomes the commit, so it decides the version: `feat:` or a breaking change (`feat!:`, `fix!:`) raises the middle number while the package is below 1.0; `fix:`, `perf:`, `refactor:` and `docs:` raise the last; `test:`, `ci:` and `chore:` release nothing.
 
 ## Checks
 

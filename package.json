@@ -15,6 +15,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "files"
   ],
   "exports": {
@@ -103,6 +104,10 @@
             },
             {
               "type": "refactor",
+              "release": "patch"
+            },
+            {
+              "type": "docs",
               "release": "patch"
             }
           ]
