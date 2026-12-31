@@ -28,7 +28,7 @@ A search for models and tools lists only what the caller may use. This keeps the
 
 [Agent Mesh](https://github.com/google/agentmesh) carries the calls. Beside every participant runs a Mesh node, which proves who the participant is and checks each incoming call against the policy. The policy is made from the description on every `pulumi up`.
 
-In the cluster, a participant proves its identity with its Kubernetes ServiceAccount. A client outside has a key of its own, whose public part is `peerId` in the description.
+In the cluster, a participant proves its identity with its Kubernetes ServiceAccount. A client outside has a key of its own, whose public part is `peerId` in the description. It [joins with an invitation](/docs/guides/joining/), which gives no permissions.
 
 ### What the network closes
 

@@ -5,6 +5,10 @@ description: "Changes that need something from you when you upgrade."
 
 Before 1.0, a new middle number may break your code and a new last number should not. `package-lock.json` keeps the exact version. All versions are [on npm](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions).
 
+## 0.5.0
+
+Nothing breaks. New: a command that makes [an invitation](/docs/guides/joining/) for a program outside the cluster.
+
 ## 0.4.0
 
 **`mail service` and `mailbox` are gone.** Mail is a tool like any other. Describe it with `is: "tool"`, give it `canCall` for the agents it brings mail to, and give an agent that writes mail on its own the tool in `canCall`. Addresses and allowed senders become settings of the image. See [connectors](/docs/guides/connector/).

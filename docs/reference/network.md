@@ -49,7 +49,7 @@ A name starts with a letter and has at most 45 lowercase letters, digits and `_`
 
 | Field | Type | Meaning |
 |---|---|---|
-| `peerId` | string | Its Mesh peer ID, [printed when it joins](/docs/guides/laptop/#give-it-permissions). A public key, not a secret. Every client needs its own |
+| `peerId` | string | Its Mesh peer ID, [printed when it joins](/docs/guides/joining/#join). A public key, not a secret. Every client needs its own |
 
 ## Mistakes
 

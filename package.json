@@ -18,6 +18,9 @@
     "docs",
     "files"
   ],
+  "bin": {
+    "pulumi-agent-network": "dist/cli.js"
+  },
   "exports": {
     ".": "./dist/index.js",
     "./kubernetes": "./dist/kubernetes/index.js",

@@ -74,4 +74,4 @@ If a model or a tool names a Secret, Pulumi waits for it. [Create it](/docs/guid
 
 ## Call your agent
 
-Programs in the network call the agent at `a2a://helper` if they list it in `canCall`. To call it from your own machine, let [your laptop join as a client](/docs/guides/laptop/).
+Programs in the network call the agent at `a2a://helper` if they list it in `canCall`. To call it from your own machine, let [it join from outside the cluster](/docs/guides/joining/).

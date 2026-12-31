@@ -95,3 +95,7 @@ Each of these goes into `runs` in the description.
 ### kubernetes
 
 What you need for [a program of your own](/docs/guides/own-program/): `closedNamespace`, `meshDeployment`, `networkPolicy`, `reach`, `internet`, `mesh`, `restricted` and others.
+
+## The command
+
+`npx @backfabric/pulumi-agent-network invite NAME --context CONTEXT` prints an invitation with which one program can [join from outside the cluster](/docs/guides/joining/). `CONTEXT` is the kubectl context of the cluster.
