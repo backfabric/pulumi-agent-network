@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { network } from "../example/network";
-import { calls, mailboxes } from "../src/connections";
-import type { MailService, Network } from "../src/language";
+import { calls } from "../src/connections";
+import type { Network } from "../src/language";
 import { meshPolicy, platformPolicy } from "../src/policy";
 
 type Role = { name: string; allowed_services?: string[]; allowed_publish?: string[] };
@@ -10,10 +10,6 @@ type Binding = { role: string; members: string[]; claims?: object };
 
 const HELPER = "user:system:serviceaccount:helper:helper-mesh";
 const LAPTOP = "node:example-peer-id-of-alices-laptop";
-
-const mail: MailService = { is: "mail service", runsOn: "cluster", runs: () => {}, about: "Carries mail." };
-const mailbox = { address: "helper@example.org", acceptsFrom: ["alice@example.com"] };
-const withMail: Network = { ...network, helper: { ...network.helper, mailbox }, mail } as Network;
 
 const policy = meshPolicy(network);
 const roles = policy.roles as Role[];
@@ -25,10 +21,10 @@ test("only Alice's laptop may call the helper", () => {
   assert.deepEqual(callers, [LAPTOP]);
 });
 
-test("the helper may publish itself and call its model, nothing else", () => {
+test("the helper may publish itself and call its model and its tool, nothing else", () => {
   const own = roles.filter(r => members(r).includes(HELPER));
   assert.deepEqual(own.flatMap(r => r.allowed_publish ?? []), ["a2a://helper"]);
-  assert.deepEqual(own.flatMap(r => r.allowed_services ?? []).sort(), ["inference://models", "system://mesh.catalog"]);
+  assert.deepEqual(own.flatMap(r => r.allowed_services ?? []).sort(), ["inference://models", "mcp://weather", "system://mesh.catalog", "system://mesh.catalog"]);
 });
 
 test("cluster identities are bound to the cluster's issuer; programs elsewhere never join as workloads", () => {
@@ -59,27 +55,20 @@ test("two programs on one machine have separate permissions", () => {
 });
 
 test("mistakes in the description stop the deployment", () => {
-  const { helper, alice_laptop, models } = network;
+  const { helper, alice_laptop, models, weather } = network;
   const broken = (n: Network) => () => meshPolicy(n);
-  assert.throws(broken({ ...network, helper: withMail.helper! }), /mailboxes need a mail service/);
-  assert.throws(broken({ helper }), /models is not a model provider/);
+  assert.throws(broken({ helper, weather }), /models is not a model provider/);
+  assert.throws(broken({ helper, models }), /weather: not on the network/);
   assert.throws(broken({ alice_laptop, models }), /helper: not on the network/);
   assert.throws(broken({ ...network, models: { ...models, canCall: ["alice_laptop"] } }), /a client cannot be called/);
   assert.throws(broken({ ...network, second: alice_laptop }), /peer ID of two clients/);
   assert.throws(broken({ ...network, "bad-name": helper }), /not a valid name/);
-  assert.throws(broken({ ...network, helper: withMail.helper!, second: withMail.helper!, mail }), /used by two agents/);
-  assert.throws(broken({ ...network, mail, mail2: mail }), /only one mail service/);
 });
 
-test("an agent without a mailbox gets no mail, and agents may call each other", () => {
+test("agents may call each other, and every agent its model", () => {
   const { helper } = network;
   if (helper.is !== "agent") throw Error("unreachable");
-  const n: Network = { ...withMail, second: { ...helper, canCall: ["helper"] } };
+  const n: Network = { ...network, second: { ...helper, canCall: ["helper"] } };
   assert.deepEqual(calls(n).filter(c => c.to === "second"), []);
   assert.deepEqual(calls(n).filter(c => c.from === "second").map(c => c.to).sort(), ["helper", "models"]);
-});
-
-test("a mailbox lets the mail service call its agent", () => {
-  assert.deepEqual(mailboxes(withMail), [{ ...mailbox, agent: "helper" }]);
-  assert.deepEqual(calls(withMail).filter(c => c.from === "mail"), [{ from: "mail", to: "helper" }]);
 });

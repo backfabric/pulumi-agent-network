@@ -16,6 +16,7 @@ import type { Program } from "./program";
  *   finds other participants.
  * - Both get AGENT_NAME, AGENT_ABOUT, AGENT_MODEL, AGENT_MODEL_FROM, the model provider's name, and
  *   AGENT_MODEL_API, "openai" or "anthropic".
+ * - AGENT_TOOLS names the tools it may call, separated by commas. `weather` is `mcp://weather` in the Mesh.
  * - /data is the agent's disk and /tmp is writable; the rest is read-only. The user is 65532.
  *
  * The agent reaches the Mesh and nothing else.
@@ -33,6 +34,7 @@ export const a2aAgent = (image: string): Program<Agent> => ({ name: participant,
 
   const from = network[agent.model.from];
   const api = from?.is === "model provider" && from.api || "openai";
+  const tools = (agent.canCall ?? []).filter(to => network[to]?.is === "tool").map(resourceName);
   const container = (step: "prepare" | "run") => ({
     name: step === "run" ? "agent" : step,
     image,
@@ -43,6 +45,7 @@ export const a2aAgent = (image: string): Program<Agent> => ({ name: participant,
       { name: "AGENT_MODEL", value: agent.model.name },
       { name: "AGENT_MODEL_FROM", value: resourceName(agent.model.from) },
       { name: "AGENT_MODEL_API", value: api },
+      { name: "AGENT_TOOLS", value: tools.join(",") },
     ],
     securityContext: restricted,
     resources: { requests: { cpu: "100m", memory: "384Mi" }, limits: { cpu: "1", memory: "1Gi" } },

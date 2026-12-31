@@ -1,6 +1,7 @@
 import { resourceName } from "./connections";
 import { closedNamespace, internet, mesh, type ReachableAt, reach } from "./kubernetes/access";
 import { meshDeployment } from "./kubernetes/mesh-node";
+import type { SecretField } from "./kubernetes/pods";
 import type { ModelProvider } from "./language";
 import type { Program } from "./program";
 
@@ -15,7 +16,7 @@ export const modelApi = ({ url, key, reachableAt }: {
    * A field of a Secret in the provider's own namespace, sent as `Authorization: Bearer`. For Claude
    * it holds an API key or a token of `claude setup-token`.
    */
-  key?: { secret: string; field: string };
+  key?: SecretField;
   /** Where the API is, if not at a public address on port 443. */
   reachableAt?: ReachableAt;
 }): Program<ModelProvider> => ({ name: participant, participant: { runsOn }, policy }) => {

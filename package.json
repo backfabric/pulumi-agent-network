@@ -24,6 +24,7 @@
     "./agentmesh": "./dist/agentmesh.js",
     "./existing-entrance": "./dist/existing-entrance.js",
     "./existing-postgres": "./dist/existing-postgres.js",
+    "./mcp-server": "./dist/mcp-server.js",
     "./model-api": "./dist/model-api.js",
     "./participants": "./dist/participants.js",
     "./postgres": "./dist/postgres.js",
@@ -46,6 +47,9 @@
       ],
       "existing-postgres": [
         "./dist/existing-postgres.d.ts"
+      ],
+      "mcp-server": [
+        "./dist/mcp-server.d.ts"
       ],
       "model-api": [
         "./dist/model-api.d.ts"

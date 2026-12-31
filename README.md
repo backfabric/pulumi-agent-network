@@ -48,6 +48,7 @@ Take the ones you need.
 | `…/agentmesh` | [Agent Mesh](https://github.com/google/agentmesh), which carries the calls and refuses the rest |
 | `…/agent` | Runs an agent from any image that serves A2A and follows [a small contract](src/agent.ts); [omp-a2a](https://github.com/backfabric/omp-a2a) is one |
 | `…/model-api` | Gives agents [the models behind a URL](#models), such as a server of your own or Claude |
+| `…/mcp-server` | Gives agents and clients [a tool](#tools): any MCP server, from its image |
 | `…/existing-postgres` | A database per program on [a PostgreSQL that you already have](#your-own-postgresql). Agent Mesh needs a `Database`: from here or from `…/postgres` |
 | `…/postgres` | A PostgreSQL cluster of three instances with a database per program |
 | `…/existing-entrance` | Lets programs outside the cluster join through [a VPN or load balancer that you already have](#your-own-entrance). Without an `Entrance`, only programs inside can |
@@ -219,6 +220,78 @@ kubectl -n claude rollout restart deployment/claude-mesh
 For Claude, the key is an API key or a token of `claude setup-token`. The node passes the caller's other headers on as they are, and Anthropic accepts such a token only with the headers that Claude Code sends.
 
 Nothing here limits what a model costs. Set a limit where you get the key.
+
+### Tools
+
+```ts
+weather: {
+  is: "tool",
+  runsOn: "cluster",
+  runs: mcpServer({
+    image: "registry.example.org/weather:1.0.0",
+    port: 8000,
+    env: { UNITS: "metric" },
+    secretEnv: { API_KEY: { secret: "weather", field: "api-key" } },
+    access: "internet",
+  }),
+  about: "Tells the weather.",
+},
+helper: {
+  is: "agent",
+  // …
+  canCall: ["weather"],
+},
+```
+
+A tool is an MCP server, and others call it at `mcp://weather`. Only those that list it in `canCall` can find and call it. Agents get the names of their tools as `AGENT_TOOLS`.
+
+**The image** serves MCP over streamable HTTP on `port`, at `path`, by default `/mcp`. It runs as user 65532 and may write to `/tmp`, which does not survive a restart. Only the Mesh node beside it can reach it. A tool that keeps data needs [a program of your own](src/mcp-server.ts).
+
+**`secretEnv`** names Secrets in the tool's own namespace. Create them during the first `pulumi up`, like [the key of a model](#models), and restart the tool after a change. Pulumi never reads them. What the image tells its callers is up to the image.
+
+**`access`** is what the tool reaches besides the Mesh: `"internet"` for public addresses on port 443, or one server as in [`reachableAt`](#your-own-postgresql). Without it, nothing.
+
+**What comes from outside**, such as mail or a chat, is a tool too. Give it `canCall: ["helper"]`, and it passes on what arrives by calling the agent over A2A, through the Mesh at `/mesh-run/node.sock`. The agent does not change when you add a channel.
+
+#### Large files
+
+A model cannot write a file into a call, so the program around it has to send the file. There are limits on the way to a tool, and none that we found on the way back:
+
+| How the caller sends it | Limit |
+|---|---|
+| `call_remote_tool` of its Mesh node | 4 MiB for the whole call, about 3 MB of file in Base64 |
+| An MCP call to `/mesh/PEER/mcp/weather` of its Mesh node | 16 MiB, about 12 MB of file in Base64 |
+| `PUT` to `/mesh/PEER/mcp/weather/ANYTHING` | None found; the tests send 20 MB. The server gets it at `/mcp/ANYTHING` |
+
+The same `canCall` covers all three. Agent Mesh does not document `PUT` to a tool. If you do not want to rely on it, send the file in parts with several calls.
+
+### A laptop as a client
+
+A program outside the cluster joins through [an entrance](#your-own-entrance) with a token that works once. An operator of the cluster makes it:
+
+```sh
+kubectl -n agentmesh port-forward service/agentmesh 8080 &
+admin=$(kubectl -n agentmesh get secret agentmesh-admin -o jsonpath='{.data.token}' | base64 -d)
+curl -H "Authorization: Bearer $admin" -H 'Content-Type: application/json' \
+  -d '{"role": "mesh:role:node"}' http://127.0.0.1:8080/admin/bootstrap-tokens
+```
+
+On the laptop, with [`agentmesh-node`](https://github.com/google/agentmesh/releases) and the token in the file `token`:
+
+```sh
+agentmesh-node join http://mesh.example.com:8080 --insecure-control-plane --router-connect-timeout 30s --bootstrap-token-path token
+agentmesh-node run --control-plane http://mesh.example.com:8080 --insecure-control-plane --router-connect-timeout 30s
+```
+
+The timeout is for macOS, which takes five seconds to give up on names inside the cluster. `--insecure-control-plane` accepts HTTP without TLS. Use it only where the entrance itself protects the connection, as a VPN does.
+
+`run` prints the `PeerID`. Write it into `network.ts` as `peerId` of the client, with the tools in `canCall`, and run `pulumi up` in `participants/`. The node gets its new rights by itself; the first search for a tool can take up to a minute.
+
+Programs that speak MCP reach every tool of the client through its node. For Claude Code:
+
+```sh
+claude mcp add --transport stdio agentmesh -- agentmesh-node mcp-stdio
+```
 
 ## Develop
 

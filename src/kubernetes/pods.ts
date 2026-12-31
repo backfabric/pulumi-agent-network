@@ -1,5 +1,8 @@
 import type * as k8s from "@pulumi/kubernetes";
 
+/** A field of a Secret that is already in the cluster. Pulumi never reads it. */
+export type SecretField = { secret: string; field: string };
+
 type PodSpec = k8s.types.input.core.v1.PodSpec;
 type Volume = k8s.types.input.core.v1.Volume;
 

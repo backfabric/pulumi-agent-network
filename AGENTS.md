@@ -10,6 +10,8 @@ A module belongs here when all three are true:
 2. Somebody else can use it as it is.
 3. Every module can be left out: whoever does not use it gets nothing of it, and the rest still works. A module takes what it needs from others as an argument, such as a `Database` or an `Entrance`.
 
+What can be a tool does not belong here. The library runs any MCP server and knows none: mail, chats, storage and the like are images that a network brings. An agent speaks A2A and nothing else, so a new channel changes neither the agent nor this library.
+
 Add a module when a network that runs needs it, not in advance.
 
 The description of a network, `src/language.ts` and what `src/connections.ts` derives from it, does not know Kubernetes. The building blocks that do are in `src/kubernetes/`.
@@ -25,7 +27,7 @@ The description of a network, `src/language.ts` and what `src/connections.ts` de
 A change to what a module offers, needs or is called updates every place that describes it, in the same piece of work:
 
 - [README.md](README.md), the reference, and `example/`, which `npm run preview` renders.
-- <https://backfabric.dev/software/>, a short introduction in [backfabric.dev](https://github.com/backfabric/backfabric.dev), `src/software.njk`. It links to the headings `What the cluster needs`, `Your own PostgreSQL`, `Your own entrance` and `Models` of the README. A push there publishes, so it follows the release.
+- <https://backfabric.dev/software/>, a short introduction in [backfabric.dev](https://github.com/backfabric/backfabric.dev), `src/software.njk`. It links to the headings `What the cluster needs`, `Your own PostgreSQL`, `Your own entrance`, `Models` and `Tools` of the README. A push there publishes, so it follows the release.
 
 ## Versions
 

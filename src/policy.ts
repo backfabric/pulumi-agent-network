@@ -71,13 +71,11 @@ export function meshPolicy(network: Network): Policy {
     const call = {
       name: role,
       allowed_targets: [identity(to, called)],
-      ...(called.is === "model provider"
-        // Callers find the provider in the Mesh catalog, then may only ask its models.
-        ? {
-          allowed_services: [address, "system://mesh.catalog"],
-          http: [{ service: address, methods: ["POST"], paths: called.api ? MODEL_PATHS[called.api] : [CHAT] }],
-        }
-        : { allowed_services: [address] }),
+      // Callers find models and tools in the Mesh catalog, which lists only what they may call.
+      allowed_services: called.is === "agent" ? [address] : [address, "system://mesh.catalog"],
+      ...(called.is === "model provider" && {
+        http: [{ service: address, methods: ["POST"], paths: called.api ? MODEL_PATHS[called.api] : [CHAT] }],
+      }),
     };
     roles.push(call);
     bind(role, identity(from, participant(from)));
