@@ -106,6 +106,10 @@
               "release": "minor"
             },
             {
+              "type": "feat",
+              "release": "patch"
+            },
+            {
               "type": "refactor",
               "release": "patch"
             },

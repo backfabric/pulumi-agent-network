@@ -32,7 +32,18 @@ A change to what a module offers, needs or is called updates every place that de
 
 ## Versions
 
-Every merge to `main` that changes the package publishes a new version on npm by itself. npm trusts the workflow `main.yml` for that; there is no token. The title of a pull request becomes the commit, so it decides the version: `feat:` or a breaking change (`feat!:`, `fix!:`) raises the middle number while the package is below 1.0; `fix:`, `perf:`, `refactor:` and `docs:` raise the last; `test:`, `ci:` and `chore:` release nothing.
+Every merge to `main` that changes the package publishes a new version on npm by itself. npm trusts the workflow `main.yml` for that; there is no token. The title of a pull request becomes the commit, so it decides the version.
+
+The middle number rises only when upgrading takes more than installing the new version. Mark such a change with `!` (`feat!:`, `fix!:`):
+
+- a `network.ts`, a platform or a program that worked before has to change, or
+- there is no way back by installing the previous version, for example because a new Agent Mesh or PostgreSQL changes its stored data.
+
+It then says in `docs/upgrading.md` what breaks, what to do, and whether and how one can go back.
+
+`feat:`, `fix:`, `perf:`, `refactor:` and `docs:` raise the last number; `test:`, `ci:` and `chore:` release nothing.
+
+Take only released versions of Agent Mesh, each in a change of its own. Before that, upgrade a temporary cluster that holds data of the previous version; a fresh installation proves nothing about an upgrade.
 
 ## Checks
 

@@ -3,7 +3,14 @@ title: "What changed"
 description: "Changes that need something from you when you upgrade."
 ---
 
-Before 1.0, a new middle number may break your code and a new last number should not. `package-lock.json` keeps the exact version. All versions are [on npm](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions).
+The version tells you whether you can upgrade without reading further:
+
+| From 0.6.1 to | What it means |
+|---|---|
+| 0.6.2, the last number | Install it and run `pulumi up`. Nothing you wrote has to change, and you can go back to the previous version. It may bring new features |
+| 0.7.0, the middle number | Read here first. Something has to change, or there is no way back without a backup |
+
+`npm update` installs only the first kind. The rule holds from 0.6.1 on; earlier, new features raised the middle number too. `package-lock.json` keeps the exact version. All versions are [on npm](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions).
 
 ## 0.6.1
 
