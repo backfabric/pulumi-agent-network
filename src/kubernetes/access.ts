@@ -27,6 +27,17 @@ export const holders = (access: Access): Peer => ({
 
 export const tcp = (port: number) => [{ protocol: "TCP", port }];
 
+/** Where a server is: its Pods or its addresses, and the port that it listens on itself. */
+export type ReachableAt = { port: number } & ({ namespace: string; podLabels: Labels } | { cidr: string });
+
+export const reach = (name: string, at: ReachableAt): Access => ({
+  name,
+  egress: [{
+    to: ["cidr" in at ? { ipBlock: { cidr: at.cidr } } : pods(at.podLabels, at.namespace)],
+    ports: tcp(at.port),
+  }],
+});
+
 export const mesh: Access = {
   name: "mesh",
   egress: [

@@ -1,6 +1,6 @@
 import { describe } from "@backfabric/pulumi-agent-network";
 import { a2aAgent } from "@backfabric/pulumi-agent-network/agent";
-import { modelGateway } from "./programs/model-gateway";
+import { modelApi } from "@backfabric/pulumi-agent-network/model-api";
 
 /** Everyone on the network. What is not written here is not allowed. */
 export const network = describe({
@@ -22,8 +22,20 @@ export const network = describe({
 
   models: {
     is: "model provider",
-    runsOn: "office-server",
-    runs: modelGateway,
-    about: "Gives agents their models, so that they never hold a provider's key.",
+    runsOn: "cluster",
+    api: "openai",
+    runs: modelApi({
+      url: "http://192.0.2.10:8000",
+      reachableAt: { cidr: "192.0.2.10/32", port: 8000 },
+    }),
+    about: "Our models on a GPU server.",
+  },
+
+  claude: {
+    is: "model provider",
+    runsOn: "cluster",
+    api: "anthropic",
+    runs: modelApi({ url: "https://api.anthropic.com", key: { secret: "claude", field: "token" } }),
+    about: "Claude. Agents never hold its key.",
   },
 });

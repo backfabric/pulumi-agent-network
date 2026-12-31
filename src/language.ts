@@ -24,6 +24,8 @@ export type ModelProvider<Name extends string = string> = Common<Name> & {
   readonly is: "model provider";
   /** "cluster", or the one machine of the cluster to run on: its requests leave from there. */
   readonly runsOn: string;
+  /** What callers may ask for. Without it, only OpenAI's chat completions. */
+  readonly api?: "openai" | "anthropic";
   readonly runs: Program<ModelProvider>;
 };
 

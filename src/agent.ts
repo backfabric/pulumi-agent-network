@@ -14,12 +14,13 @@ import type { Program } from "./program";
  *   accepts calls, and `mesh-api-token`, with which it will call the Mesh.
  * - `run` serves A2A at 127.0.0.1:8081 and calls the Mesh at 127.0.0.1:8080. /mesh-run/node.sock
  *   finds other participants.
- * - Both get AGENT_NAME, AGENT_ABOUT, AGENT_MODEL and AGENT_MODEL_FROM, the model provider's name.
+ * - Both get AGENT_NAME, AGENT_ABOUT, AGENT_MODEL, AGENT_MODEL_FROM, the model provider's name, and
+ *   AGENT_MODEL_API, "openai" or "anthropic".
  * - /data is the agent's disk and /tmp is writable; the rest is read-only. The user is 65532.
  *
  * The agent reaches the Mesh and nothing else.
  */
-export const a2aAgent = (image: string): Program<Agent> => ({ name: participant, participant: agent, policy }) => {
+export const a2aAgent = (image: string): Program<Agent> => ({ name: participant, participant: agent, network, policy }) => {
   const name = resourceName(participant);
   const namespace = closedNamespace(name, mesh);
   const options = { provider: provider(), parent: namespace };
@@ -30,6 +31,8 @@ export const a2aAgent = (image: string): Program<Agent> => ({ name: participant,
     spec: { storageClassName: "local-path", accessModes: ["ReadWriteOnce"], resources: { requests: { storage: "5Gi" } } },
   }, { ...options, protect: true });
 
+  const from = network[agent.model.from];
+  const api = from?.is === "model provider" && from.api || "openai";
   const container = (step: "prepare" | "run") => ({
     name: step === "run" ? "agent" : step,
     image,
@@ -39,6 +42,7 @@ export const a2aAgent = (image: string): Program<Agent> => ({ name: participant,
       { name: "AGENT_ABOUT", value: agent.about },
       { name: "AGENT_MODEL", value: agent.model.name },
       { name: "AGENT_MODEL_FROM", value: resourceName(agent.model.from) },
+      { name: "AGENT_MODEL_API", value: api },
     ],
     securityContext: restricted,
     resources: { requests: { cpu: "100m", memory: "384Mi" }, limits: { cpu: "1", memory: "1Gi" } },

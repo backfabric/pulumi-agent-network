@@ -4,7 +4,7 @@ import * as random from "@pulumi/random";
 import { createHash, createHmac, pbkdf2Sync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Access, allow, dns, pods, tcp } from "./kubernetes/access";
+import { allow, dns, type ReachableAt, reach } from "./kubernetes/access";
 import { existingSecret, provider } from "./kubernetes/cluster";
 import type { Database } from "./kubernetes/database";
 import { restricted, restrictedPod } from "./kubernetes/pods";
@@ -19,18 +19,10 @@ export function existingPostgres({ adminSecret, reachableAt }: {
    * in `ca.crt`. The user needs CREATEDB and CREATEROLE, not superuser rights.
    */
   adminSecret: { namespace: string; name: string };
-  /** Where NetworkPolicies let traffic out to. `port` is the one the server itself listens on. */
-  reachableAt: { port: number } & ({ namespace: string; podLabels: Record<string, string> } | { cidr: string });
+  /** Where NetworkPolicies let traffic out to. */
+  reachableAt: ReachableAt;
 }) {
-  const access: Access = {
-    name: "postgres",
-    egress: [{
-      to: ["cidr" in reachableAt
-        ? { ipBlock: { cidr: reachableAt.cidr } }
-        : pods(reachableAt.podLabels, reachableAt.namespace)],
-      ports: tcp(reachableAt.port),
-    }],
-  };
+  const access = reach("postgres", reachableAt);
   const secretName = `${adminSecret.namespace}/${adminSecret.name}`;
   const server = existingSecret(adminSecret, { url: "postgresql://admin:example@postgres.example.com:5432/postgres" })
     .apply(({ url, "ca.crt": ca }) => ({ ...parse(url, secretName), ca }));

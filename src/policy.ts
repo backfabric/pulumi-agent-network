@@ -8,6 +8,12 @@ const router = (location: string) => workload("agentmesh", `agentmesh-router-${l
 
 type Policy = { roles: object[]; bindings: object[] };
 
+const CHAT = "/v1/chat/completions";
+const MODEL_PATHS = {
+  openai: [CHAT, "/v1/responses", "/v1/embeddings"],
+  anthropic: ["/v1/messages", "/v1/messages/count_tokens"],
+};
+
 /** Collects roles and who holds them. */
 function policy() {
   const roles: { name: string }[] = [];
@@ -59,16 +65,17 @@ export function meshPolicy(network: Network): Policy {
   }
 
   for (const { from, to } of calls(network)) {
-    const address = meshAddress(to, participant(to));
+    const called = participant(to);
+    const address = meshAddress(to, called);
     const role = `${resourceName(from)}-to-${address.replace("://", "-")}`;
     const call = {
       name: role,
-      allowed_targets: [identity(to, participant(to))],
-      ...(address.startsWith("inference://")
-        // Callers find the provider in the Mesh catalog, then may only ask for completions.
+      allowed_targets: [identity(to, called)],
+      ...(called.is === "model provider"
+        // Callers find the provider in the Mesh catalog, then may only ask its models.
         ? {
           allowed_services: [address, "system://mesh.catalog"],
-          http: [{ service: address, methods: ["POST"], paths: ["/v1/chat/completions"] }],
+          http: [{ service: address, methods: ["POST"], paths: called.api ? MODEL_PATHS[called.api] : [CHAT] }],
         }
         : { allowed_services: [address] }),
     };

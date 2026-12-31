@@ -23,8 +23,12 @@ export const network = describe({
   models: {
     is: "model provider",
     runsOn: "cluster",
-    runs: modelGateway,
-    about: "Gives agents their models.",
+    api: "openai",
+    runs: modelApi({
+      url: "http://192.0.2.10:8000",
+      reachableAt: { cidr: "192.0.2.10/32", port: 8000 },
+    }),
+    about: "Our models on a GPU server.",
   },
 });
 ```
@@ -43,6 +47,7 @@ Take the ones you need.
 | `…/participants` | Runs everyone in the description and applies their permissions |
 | `…/agentmesh` | [Agent Mesh](https://github.com/google/agentmesh), which carries the calls and refuses the rest |
 | `…/agent` | Runs an agent from any image that serves A2A and follows [a small contract](src/agent.ts); [omp-a2a](https://github.com/backfabric/omp-a2a) is one |
+| `…/model-api` | Gives agents [the models behind a URL](#models), such as a server of your own or Claude |
 | `…/existing-postgres` | A database per program on [a PostgreSQL that you already have](#your-own-postgresql). Agent Mesh needs a `Database`: from here or from `…/postgres` |
 | `…/postgres` | A PostgreSQL cluster of three instances with a database per program |
 | `…/existing-entrance` | Lets programs outside the cluster join through [a VPN or load balancer that you already have](#your-own-entrance). Without an `Entrance`, only programs inside can |
@@ -61,7 +66,6 @@ Keep your network in a repository of its own. [`example/`](example) is a complet
 
 ```text
 network.ts       who is on the network
-programs/        programs of your own
 platform/        what the network runs on; one Pulumi project
 participants/    the agents and the programs they use; another Pulumi project
 ```
@@ -165,6 +169,56 @@ This runs a second router for programs outside the cluster and announces it as `
 | `agentmesh-router-external` | 4501 | The router, reached at `host` |
 
 `allowFrom` lists the CIDRs that may reach both ports. NetworkPolicies see the address a connection has when it arrives at the Pod: behind a proxy or a load balancer that translates addresses, that is the proxy's address, not the client's.
+
+### Models
+
+```ts
+gpu: {
+  is: "model provider",
+  runsOn: "cluster",
+  api: "openai",
+  runs: modelApi({
+    url: "http://192.0.2.10:8000",
+    reachableAt: { cidr: "192.0.2.10/32", port: 8000 },
+  }),
+  about: "Our models on a GPU server.",
+},
+claude: {
+  is: "model provider",
+  runsOn: "cluster",
+  api: "anthropic",
+  runs: modelApi({ url: "https://api.anthropic.com", key: { secret: "claude", field: "token" } }),
+  about: "Claude.",
+},
+```
+
+**`api`** says which paths callers may use, all with `POST`. Everything else is refused:
+
+| `api` | Paths |
+|---|---|
+| left out | `/v1/chat/completions` |
+| `"openai"` | `/v1/chat/completions`, `/v1/responses`, `/v1/embeddings` |
+| `"anthropic"` | `/v1/messages`, `/v1/messages/count_tokens` |
+
+It also works for a provider that you run with a program of your own. Agents get it as `AGENT_MODEL_API`.
+
+**`url`** is the address without `/v1`. **`reachableAt`** is where the API is, as [above](#your-own-postgresql). Without it, the provider may reach public addresses on port 443.
+
+**`key`** names a Secret in the provider's own namespace, which is called like the provider, with `-` for `_`. The first `pulumi up` creates the namespace and then waits up to ten minutes for the Secret. Create it in a second terminal; type the key, Enter and Ctrl-D:
+
+```sh
+kubectl -n claude create secret generic claude --from-file=token=/dev/stdin
+```
+
+The provider's Mesh node sends the key as `Authorization: Bearer` in place of what the caller sent there. Pulumi never reads it. The node reads it when it starts, so restart it after a change:
+
+```sh
+kubectl -n claude rollout restart deployment/claude-mesh
+```
+
+For Claude, the key is an API key or a token of `claude setup-token`. The node passes the caller's other headers on as they are, and Anthropic accepts such a token only with the headers that Claude Code sends.
+
+Nothing here limits what a model costs. Set a limit where you get the key.
 
 ## Develop
 

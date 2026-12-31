@@ -1,4 +1,3 @@
-import * as pulumi from "@pulumi/pulumi";
 import { strict as assert } from "node:assert";
 import { type ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -11,46 +10,14 @@ import { deployAgentMesh } from "../src/agentmesh";
 import { existingEntrance } from "../src/existing-entrance";
 import { existingPostgres } from "../src/existing-postgres";
 import { closedNamespace } from "../src/kubernetes/access";
+import { created, find, SECRET } from "./created";
 
 // --- What the modules create, without a cluster ---------------------------------------------------
-
-type Created = { type: string; name: string; inputs: any };
-const SECRET = "kubernetes:core/v1:Secret";
-
-const SECRET_SIGNATURE = "4dabf18193072939515e22adb298388d";
-const plain = (value: any): any =>
-  Array.isArray(value) ? value.map(plain)
-  : value === null || typeof value !== "object" ? value
-  : SECRET_SIGNATURE in value ? plain(value.value)
-  : Object.fromEntries(Object.entries(value).map(([key, v]) => [key, plain(v)]));
-
-/** Runs a program in which the admin Secret holds `admin` and generated passwords are `password`. */
-async function created(program: () => void, admin: Record<string, string>, password = "first"): Promise<Created[]> {
-  const all: Created[] = [];
-  pulumi.runtime.setAllConfig({ "cluster:context": "example", "cluster:apiServers": '["192.0.2.0/24"]' });
-  await pulumi.runtime.setMocks({
-    call: () => ({}),
-    newResource({ type, name, inputs, id }) {
-      if (id) return { id, state: { data: Object.fromEntries(Object.entries(admin).map(([k, v]) => [k, Buffer.from(v).toString("base64")])) } };
-      all.push({ type, name, inputs: plain(inputs) });
-      const generated = { result: `${password}-${name}`, base64: Buffer.from("0123456789abcdef").toString("base64") };
-      return { id: name, state: { ...inputs, metadata: { name, ...inputs.metadata }, ...generated } };
-    },
-  });
-  await pulumi.runtime.runInPulumiStack(async () => program());
-  await pulumi.runtime.disconnect();
-  return all;
-}
 
 const postgres = () => existingPostgres({
   adminSecret: { namespace: "postgres", name: "postgres-admin" },
   reachableAt: { namespace: "postgres", podLabels: { app: "postgres" }, port: 5432 },
 });
-const find = (all: Created[], type: string, name: string) => {
-  const found = all.find(r => r.type === type && r.name === name);
-  assert.ok(found, `${type} ${name}`);
-  return found.inputs;
-};
 const programSecret = async (admin: Record<string, string>) =>
   find(await created(() => { postgres().database("agentmesh").connect(closedNamespace("agentmesh")); }, admin), SECRET, "agentmesh-postgres").stringData;
 
