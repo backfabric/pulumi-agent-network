@@ -5,6 +5,12 @@ description: "Changes that need something from you when you upgrade."
 
 Before 1.0, a new middle number may break your code and a new last number should not. `package-lock.json` keeps the exact version. All versions are [on npm](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions).
 
+## 0.6.0
+
+Nothing breaks in `network.ts`. New: agents, model providers and tools [outside the cluster](/docs/concepts/participants/#where-it-runs), with `peerId` instead of `runs`.
+
+A program of your own that reads `network` may now meet an agent without `model`.
+
 ## 0.5.0
 
 Nothing breaks. New: a command that makes [an invitation](/docs/guides/joining/) for a program outside the cluster.

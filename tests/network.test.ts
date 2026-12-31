@@ -21,10 +21,10 @@ test("only Alice's laptop may call the helper", () => {
   assert.deepEqual(callers, [LAPTOP]);
 });
 
-test("the helper may publish itself and call its model and its tool, nothing else", () => {
+test("the helper may publish itself and call its model and its tools, nothing else", () => {
   const own = roles.filter(r => members(r).includes(HELPER));
   assert.deepEqual(own.flatMap(r => r.allowed_publish ?? []), ["a2a://helper"]);
-  assert.deepEqual(own.flatMap(r => r.allowed_services ?? []).sort(), ["inference://models", "mcp://weather", "system://mesh.catalog", "system://mesh.catalog"]);
+  assert.deepEqual(own.flatMap(r => r.allowed_services ?? []).sort(), ["inference://models", "mcp://office-files", "mcp://weather", ...Array(3).fill("system://mesh.catalog")]);
 });
 
 test("cluster identities are bound to the cluster's issuer; programs elsewhere never join as workloads", () => {
@@ -61,7 +61,7 @@ test("mistakes in the description stop the deployment", () => {
   assert.throws(broken({ helper, models }), /weather: not on the network/);
   assert.throws(broken({ alice_laptop, models }), /helper: not on the network/);
   assert.throws(broken({ ...network, models: { ...models, canCall: ["alice_laptop"] } }), /a client cannot be called/);
-  assert.throws(broken({ ...network, second: alice_laptop }), /peer ID of two clients/);
+  assert.throws(broken({ ...network, second: alice_laptop }), /peer ID of two participants/);
   assert.throws(broken({ ...network, "bad-name": helper }), /not a valid name/);
 });
 

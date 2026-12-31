@@ -37,7 +37,7 @@ export const network = describe({
 
 Calls that are not in the description are refused. A participant is one program, not a machine: each has its own identity and permissions. A misspelled name does not compile.
 
-`runs` names the program behind a participant. It comes from a module or from a file of your own; the description does not change when you replace it.
+`runs` names the program behind a participant, from a module or from a file of your own, and `pulumi up` runs it in the cluster. An agent, a model provider or a tool that runs elsewhere has a `peerId` instead, as the client above. Others call both in the same way.
 
 ## Install
 

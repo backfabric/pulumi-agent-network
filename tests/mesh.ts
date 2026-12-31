@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import { meshAddress, resourceName } from "../src/connections";
-import type { Network } from "../src/language";
+import type { Network, Participant } from "../src/language";
 import { meshPolicy } from "../src/policy";
 import { type Created, find } from "./created";
 
@@ -29,7 +29,8 @@ export const body = async (message: IncomingMessage) => Buffer.concat(await mess
 
 /**
  * A real Mesh on this machine with the policy that follows from the network. `publish` lists the
- * participants to start, in order, and the services of each one's node.
+ * participants to start, in order, and the services of each one's node. Those outside the cluster join
+ * with an invitation, and get the peer ID that their node then has.
  */
 export async function startMesh(network: Network, publish: Record<string, object[]>) {
   const work = mkdtempSync(join(tmpdir(), "mesh-"));
@@ -69,16 +70,19 @@ export async function startMesh(network: Network, publish: Record<string, object
     });
   };
 
+  const end = async (child: ChildProcess) => {
+    if (child.exitCode !== null) return;
+    const ended = new Promise(resolve => child.once("exit", resolve));
+    child.kill("SIGKILL");
+    await ended;
+  };
   const stop = async () => {
-    await Promise.all(running.filter(child => child.exitCode === null).map(child => {
-      const stopped = new Promise(resolve => child.once("exit", resolve));
-      child.kill("SIGKILL");
-      return stopped;
-    }));
+    await Promise.all(running.map(end));
     close(identities);
     rmSync(work, { recursive: true, force: true });
   };
 
+  const configure = (name: string, services: object[]) => `--config=${file(`${name}.yaml`, JSON.stringify({ version: "v1alpha1", services }))}`;
   /** Starts a participant's node and returns its peer ID. */
   const run = (name: string, args: string[]) => start("agentmesh-node", [
     "run", `--control-plane=${hub}`, `--data-dir=${name}`, "--bind-addr=", `--socket-path=${join(work, `${name}.sock`)}`,
@@ -87,17 +91,41 @@ export async function startMesh(network: Network, publish: Record<string, object
 
   const peers: Record<string, string> = {};
   let hub: string;
+  let admin: string;
+  const tell = async (path: string, body: object) => {
+    const response = await fetch(hub + path, {
+      method: "POST", headers: { authorization: `Bearer ${admin}`, "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!response.ok) throw Error(`${path}: ${await response.text()}`);
+    return response.json() as Promise<any>;
+  };
+  /** Joins with an invitation, as a program outside the cluster does, and returns the peer ID. */
+  const enroll = async (name: string, invitation: string) => {
+    await promisify(execFile)("agentmesh-node", [
+      "join", hub, `--data-dir=${name}`, `--bootstrap-token-path=${file(`${name}.invitation`, invitation)}`, "--allow-loopback",
+    ], { cwd: work });
+    return run(name, []);
+  };
   try {
+    const routersOnly = { roles: [{ name: "mesh:role:router" }], bindings: [] };
+    hub = await start("agentmesh-one", [
+      "--bind-address=127.0.0.1", "--data-dir=hub", `--policy-file=${file("policy.json", JSON.stringify(routersOnly))}`, `--workload-issuer=${issuer}`,
+    ], /^API URL:\s+(\S+)/);
+    admin = readFileSync(join(work, "hub/admin-token"), "utf8").trim();
+    const outside = Object.keys(publish).filter(name => network[name]!.peerId !== undefined);
+    for (const participant of outside) {
+      const name = resourceName(participant);
+      peers[participant] = await enroll(name, (await tell("/admin/bootstrap-tokens", { role: "mesh:role:node" })).token);
+      await end(running.pop()!); // It starts again below, with its services.
+      network = { ...network, [participant]: { ...network[participant]!, peerId: peers[participant]! } as Participant };
+    }
     // The policy as it is, but for the issuer.
     const policy = JSON.parse(JSON.stringify(meshPolicy(network)).replaceAll("https://kubernetes.default.svc.cluster.local", issuer));
-    policy.roles.push({ name: "mesh:role:router" });
-    hub = await start("agentmesh-one", [
-      "--bind-address=127.0.0.1", "--data-dir=hub", `--policy-file=${file("policy.json", JSON.stringify(policy))}`, `--workload-issuer=${issuer}`,
-    ], /^API URL:\s+(\S+)/);
+    await tell("/policies", { ...policy, roles: [...routersOnly.roles, ...policy.roles] });
     for (const [participant, services] of Object.entries(publish)) {
       const name = resourceName(participant);
       peers[participant] = await run(name, [
-        `--config=${file(`${name}.yaml`, JSON.stringify({ version: "v1alpha1", services }))}`, `--jwt-path=${file(`${name}.jwt`, token(name))}`,
+        configure(name, services), ...(outside.includes(participant) ? [] : [`--jwt-path=${file(`${name}.jwt`, token(name))}`]),
       ]);
     }
   } catch (error) {
@@ -112,18 +140,11 @@ export async function startMesh(network: Network, publish: Record<string, object
       headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body), ...headers },
     }, resolve).on("error", reject).end(body));
 
-  const admin = readFileSync(join(work, "hub/admin-token"), "utf8").trim();
   return {
     ask,
     hub,
     admin,
-    /** Joins with an invitation, as a program outside the cluster does, and returns the peer ID. */
-    join: async (name: string, invitation: string) => {
-      await promisify(execFile)("agentmesh-node", [
-        "join", hub, `--data-dir=${name}`, `--bootstrap-token-path=${file(`${name}.invitation`, invitation)}`, "--allow-loopback",
-      ], { cwd: work });
-      return run(name, []);
-    },
+    join: enroll,
     /** Calls another participant through the Mesh. */
     call: (from: string, to: string, path: string, options?: Parameters<typeof ask>[2]) =>
       ask(from, `/mesh/${peers[to]}/${meshAddress(to, network[to]!).replace("://", "/")}${path}`, options),

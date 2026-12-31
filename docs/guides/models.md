@@ -76,6 +76,10 @@ kubectl -n claude rollout restart deployment/claude-mesh
 
 The key is an API key or a token of `claude setup-token`. The node passes the caller's other headers on as they are, and Anthropic accepts such a token only with the headers that Claude Code sends.
 
+## Outside the cluster
+
+`modelApi` needs an API that the cluster can reach. For a model on a machine that it cannot reach, such as one behind a home router, leave out `runs` and write the machine's `peerId`. [Its owner connects it](/docs/guides/joining/#offer-something-to-others).
+
 ## Costs
 
 Nothing here limits what a model costs. Set a limit where you get the key.

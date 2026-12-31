@@ -11,7 +11,7 @@ export const network = describe({
     runs: a2aAgent("registry.example.org/agent:1.0.0"),
     about: "Answers the team's questions.",
     model: { from: "models", name: "example/model" },
-    canCall: ["weather"],
+    canCall: ["weather", "office_files"],
   },
 
   alice_laptop: {
@@ -33,6 +33,13 @@ export const network = describe({
       access: "internet",
     }),
     about: "Tells the weather.",
+  },
+
+  office_files: {
+    is: "tool",
+    runsOn: "Office server",
+    about: "Finds and reads the files of the office.",
+    peerId: "example-peer-id-of-the-office-server",
   },
 
   models: {

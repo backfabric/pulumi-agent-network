@@ -18,7 +18,7 @@ export function calls(network: Network): { from: string; to: string }[] {
   return Object.entries(network).flatMap(([from, p]) => {
     if (!/^[a-z]([a-z0-9_]{0,43}[a-z0-9])?$/.test(from)) throw Error(`${from}: not a valid name`);
     const to = new Set<string>(p.canCall);
-    if (p.is === "agent") {
+    if (p.is === "agent" && p.model) {
       if (network[p.model.from]?.is !== "model provider") throw Error(`${from}: ${p.model.from} is not a model provider`);
       to.add(p.model.from);
     }

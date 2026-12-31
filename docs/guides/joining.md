@@ -1,6 +1,6 @@
 ---
 title: "Join from outside the cluster"
-description: "How a laptop or a server outside the cluster joins the network: an invitation first, permissions second."
+description: "How a laptop, a server or an agent outside the cluster joins the network: an invitation first, permissions second."
 ---
 
 A program outside the cluster joins in two steps:
@@ -14,9 +14,9 @@ After that it uses its own key, and the invitation is worthless.
 |---|---|---|
 | 1 | asks to join | makes sure who is asking, and [sends an invitation](#make-an-invitation) |
 | 2 | [joins](#join), and sends back its `PeerID` | [writes it into `network.ts`](#give-permissions) and runs `pulumi up` |
-| 3 | [calls others](#use-the-network) | |
+| 3 | [calls others](#call-others), or [is called](#offer-something-to-others) | |
 
-The network needs [an entrance](/docs/guides/entrance/). A program outside the cluster can only call others; what others call has to run in the cluster.
+It can be anything: a coding agent on a laptop, a tool in the office, a model on a GPU server, somebody else's agent. The network needs [an entrance](/docs/guides/entrance/). The participant needs none: its node connects to the network, also from behind a home router.
 
 ## Step 1: join
 
@@ -48,7 +48,7 @@ The timeout is for macOS, which takes five seconds to give up on names inside th
 
 ### Give permissions
 
-The administrator describes the program in `network.ts`:
+The administrator describes the program in `network.ts`. One that only calls others is a client:
 
 ```ts
 alice_laptop: {
@@ -60,15 +60,55 @@ alice_laptop: {
 },
 ```
 
+One that others call says what it is, and they list it in `canCall` like any other:
+
+```ts
+office_files: {
+  is: "tool",
+  runsOn: "Office server",
+  about: "Finds and reads the files of the office.",
+  peerId: "12D3KooW…",
+},
+```
+
 Take the `PeerID` from the participant and from nowhere else: whoever has its private part gets these permissions. Then run `pulumi up` in `participants/`. The permissions reach the running node by themselves, within 90 seconds.
 
-### Use the network
+## Use the network
+
+### Call others
 
 Programs that speak MCP reach every tool of the participant through its node. For Claude Code:
 
 ```sh
 claude mcp add --transport stdio agentmesh -- agentmesh-node mcp-stdio
 ```
+
+### Offer something to others
+
+An agent, a model provider or a tool tells its node what it offers, in the file `agentmesh-node.yaml`:
+
+```yaml
+version: "v1alpha1"
+services:
+  - type: mcp
+    name: office-files
+    description: "Finds and reads the files of the office."
+    target_url: "http://127.0.0.1:8000/mcp"
+```
+
+Start `run` with `--config agentmesh-node.yaml`, and restart it after a change to the file.
+
+| In `network.ts` | `type` | `target_url` |
+|---|---|---|
+| `"tool"` | `mcp` | where the MCP server answers |
+| `"model provider"` | `inference` | the address of the API, without `/v1` |
+| `"agent"` | `a2a` | the address of the A2A server |
+
+- `name` is the participant's name in `network.ts`, with `-` for `_`. The node may publish nothing else.
+- The program can listen on `127.0.0.1` only. The network reaches it through the node.
+- If the program asks for a token, put it into a file and name the file in `target_auth_path`. The node sends it, and callers never see it.
+
+Agent Mesh describes [all settings of the node](https://github.com/google/agentmesh/blob/v0.4.0/site/content/docs/reference/node-config.md).
 
 ## Good to know
 

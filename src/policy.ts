@@ -40,12 +40,12 @@ export function platformPolicy(locations: readonly string[]) {
 
 /** The participants' part of the Agent Mesh policy: who may join, publish and call what. */
 export function meshPolicy(network: Network): Policy {
-  const ids = Object.values(network).flatMap(p => p.is === "client" ? [p.peerId] : []);
+  const ids = Object.values(network).flatMap(p => p.peerId ?? []);
   const shared = ids.find((id, i) => ids.indexOf(id) !== i);
-  if (shared) throw Error(`${shared}: peer ID of two clients, which would share their permissions`);
+  if (shared) throw Error(`${shared}: peer ID of two participants, which would share their permissions`);
 
   const identity = (name: string, p: Participant) =>
-    p.is === "client" ? `node:${p.peerId}` : workload(resourceName(name), `${resourceName(name)}-mesh`);
+    p.peerId !== undefined ? `node:${p.peerId}` : workload(resourceName(name), `${resourceName(name)}-mesh`);
   const participant = (name: string) => {
     const found = network[name];
     if (!found) throw Error(`${name}: not on the network`);
@@ -53,11 +53,11 @@ export function meshPolicy(network: Network): Policy {
   };
   const { roles, bindings, bind } = policy();
 
-  // Programs outside the cluster join with a one-time token instead.
-  const here = Object.entries(network).filter(([, p]) => p.is !== "client");
+  // Programs outside the cluster join with an invitation instead.
   roles.push({ name: "mesh:role:node" });
-  bind("mesh:role:node", ...here.map(([name, p]) => identity(name, p)));
-  for (const [name, p] of here) {
+  bind("mesh:role:node", ...Object.entries(network).filter(([, p]) => p.peerId === undefined).map(([name, p]) => identity(name, p)));
+  for (const [name, p] of Object.entries(network)) {
+    if (p.is === "client") continue;
     const role = `${resourceName(name)}-publish`;
     const publish = { name: role, allowed_publish: [meshAddress(name, p)] };
     roles.push(publish);

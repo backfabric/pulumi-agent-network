@@ -43,6 +43,10 @@ It serves MCP over streamable HTTP on `port`, at `path`, by default `/mcp`. It r
 
 `access` is what the tool reaches besides the Mesh: `"internet"` for public addresses on port 443, or one server as in [`reachableAt`](/docs/guides/postgresql/#where-it-is). Without it, nothing.
 
+## Outside the cluster
+
+A tool that runs elsewhere has a `peerId` instead of `runs`. [Its owner connects it](/docs/guides/joining/#offer-something-to-others), and others call it in the same way.
+
 ## Related
 
 - [Bring in mail or a chat](/docs/guides/connector/)

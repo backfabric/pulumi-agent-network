@@ -17,7 +17,9 @@ export const network = describe({ /* … */ });
 |---|---|---|
 | `is` | see below | What it is |
 | `about` | string | A sentence for people, and for others on the network that look for it |
-| `runsOn` | string | `"cluster"`, or the name of the one machine of the cluster to run on. For a client, the machine it runs on, for the reader only |
+| `runs` | program | What runs it in the cluster |
+| `peerId` | string | Instead of `runs`, for a participant [outside the cluster](/docs/concepts/participants/#where-it-runs): its Mesh peer ID, [printed when it joins](/docs/guides/joining/#join). A public key, not a secret. Every participant needs its own |
+| `runsOn` | string | With `runs`: `"cluster"`, or the name of the one machine of the cluster to run on. With `peerId`: where it runs, for the reader only |
 | `canCall` | list of names | Whom it may call, besides its model provider |
 
 A name starts with a letter and has at most 45 lowercase letters, digits and `_`.
@@ -28,9 +30,9 @@ A name starts with a letter and has at most 45 lowercase letters, digits and `_`
 
 | Field | Type | Meaning |
 |---|---|---|
-| `runsOn` | `"cluster"` | An agent runs on any suitable machine |
+| `runsOn` | `"cluster"` | With `runs`, an agent runs on any suitable machine |
 | `runs` | program | For example [`a2aAgent(image)`](/docs/reference/modules/#agent) |
-| `model` | `{ from, name }` | The model provider, and the name of the model there |
+| `model` | `{ from, name }` | The model provider, and the name of the model there. With `peerId` it may be left out, when the agent brings its own model |
 
 ### `is: "model provider"`
 
@@ -47,10 +49,8 @@ A name starts with a letter and has at most 45 lowercase letters, digits and `_`
 
 ### `is: "client"`
 
-| Field | Type | Meaning |
-|---|---|---|
-| `peerId` | string | Its Mesh peer ID, [printed when it joins](/docs/guides/joining/#join). A public key, not a secret. Every client needs its own |
+Only calls others. It always has a `peerId`.
 
 ## Mistakes
 
-A name in `canCall` or `model` that does not exist fails to compile. `pulumi up` stops before it changes anything when a client is to be called, when `model.from` is not a model provider, or when two clients share a `peerId`.
+A name in `canCall` or `model` that does not exist fails to compile, and so does a participant with both `runs` and `peerId`. `pulumi up` stops before it changes anything when a client is to be called, when `model.from` is not a model provider, or when two participants share a `peerId`.
