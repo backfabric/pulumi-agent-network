@@ -33,6 +33,6 @@ It calls the Mesh at `127.0.0.1:8080` with `mesh-api-token`, or at the Unix sock
 
 ### Where it may write
 
-`/data` is its disk and survives restarts. `/tmp` is writable and does not. The rest is read-only. The user is 65532.
+`/data` is its disk and survives restarts, with the permissions of its files. `/tmp` is writable and does not. The rest is read-only. The user is 65532.
 
 The agent reaches the Mesh and nothing else.

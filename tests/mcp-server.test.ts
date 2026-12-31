@@ -60,6 +60,10 @@ test("only a tool that calls others gets the Mesh socket", async () => {
   assert.deepEqual(await mounts("team-files"), ["tmp"]);
 });
 
+test("a new Pod leaves the permissions of an agent's files alone", async () => {
+  assert.equal((await podOf("helper")).securityContext.fsGroupChangePolicy, "OnRootMismatch");
+});
+
 test("an agent learns the names of its tools", async () => {
   const tools = async (name: string) => (await podOf(name)).containers.find((c: any) => c.name === "agent").env.find((e: any) => e.name === "AGENT_TOOLS").value;
   assert.equal(await tools("helper"), "team-files");

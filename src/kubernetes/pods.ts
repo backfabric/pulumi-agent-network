@@ -15,6 +15,8 @@ export const restrictedPod = {
     runAsUser: 65532,
     runAsGroup: 65532,
     fsGroup: 65532,
+    // Otherwise every new Pod opens all files on a volume to the group, also those a program keeps to itself.
+    fsGroupChangePolicy: "OnRootMismatch",
     seccompProfile: { type: "RuntimeDefault" },
   },
 } satisfies Partial<PodSpec>;
