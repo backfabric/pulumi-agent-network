@@ -18,7 +18,7 @@ export const network = describe({ /* … */ });
 | `is` | see below | What it is |
 | `about` | string | A sentence for people, and for others on the network that look for it |
 | `runs` | program | What runs it in the cluster |
-| `peerId` | string | Instead of `runs`, for a participant [outside the cluster](/docs/concepts/participants/#where-it-runs): its Mesh peer ID, [printed when it joins](/docs/guides/joining/#join). A public key, not a secret. Every participant needs its own |
+| `peerId` | string | Instead of `runs`, for a participant [outside the cluster](/docs/concepts/participants/#where-it-runs): its Mesh peer ID, [printed when it joins](/docs/guides/joining/#join). A public key, not a secret. Every participant needs its own, except [model providers on one machine](/docs/guides/joining/#several-models-on-one-machine) |
 | `runsOn` | string | With `runs`: `"cluster"`, or the name of the one machine of the cluster to run on. With `peerId`: where it runs, for the reader only |
 | `canCall` | list of names | Whom it may call, besides its model provider |
 
@@ -53,4 +53,4 @@ Only calls others. It always has a `peerId`.
 
 ## Mistakes
 
-A name in `canCall` or `model` that does not exist fails to compile, and so does a participant with both `runs` and `peerId`. `pulumi up` stops before it changes anything when a client is to be called, when `model.from` is not a model provider, or when two participants share a `peerId`.
+A name in `canCall` or `model` that does not exist fails to compile, and so does a participant with both `runs` and `peerId`. `pulumi up` stops before it changes anything when a client is to be called, when `model.from` is not a model provider, or when participants share a `peerId` that may not.

@@ -65,6 +65,16 @@ test("mistakes in the description stop the deployment", () => {
   assert.throws(broken({ ...network, "bad-name": helper }), /not a valid name/);
 });
 
+test("only model providers that call nobody may share a peer ID", () => {
+  const gpu = { runsOn: "GPU server", about: "A model.", peerId: "peer-id-of-gpu" };
+  const provider = { ...gpu, is: "model provider" } as const;
+  const shared = (other: Network[string]) => () => meshPolicy({ ...network, glm: provider, other });
+  assert.doesNotThrow(shared(provider));
+  for (const other of [{ ...provider, canCall: ["helper"] }, { ...gpu, is: "tool" }, { ...gpu, is: "agent" }, { ...gpu, is: "client" }] as const) {
+    assert.throws(shared(other), /peer ID of two participants/);
+  }
+});
+
 test("agents may call each other, and every agent its model", () => {
   const { helper } = network;
   if (helper.is !== "agent") throw Error("unreachable");

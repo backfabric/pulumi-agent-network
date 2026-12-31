@@ -40,9 +40,10 @@ export function platformPolicy(locations: readonly string[]) {
 
 /** The participants' part of the Agent Mesh policy: who may join, publish and call what. */
 export function meshPolicy(network: Network): Policy {
-  const ids = Object.values(network).flatMap(p => p.peerId ?? []);
-  const shared = ids.find((id, i) => ids.indexOf(id) !== i);
-  if (shared) throw Error(`${shared}: peer ID of two participants, which would share their permissions`);
+  // Permissions to call belong to the node, so only model providers that call nobody may share one.
+  const outside = Object.values(network).filter(p => p.peerId !== undefined);
+  const shared = outside.find(p => (p.is !== "model provider" || p.canCall?.length) && outside.filter(other => other.peerId === p.peerId).length > 1);
+  if (shared) throw Error(`${shared.peerId}: peer ID of two participants, which would share their permissions`);
 
   const identity = (name: string, p: Participant) =>
     p.peerId !== undefined ? `node:${p.peerId}` : workload(resourceName(name), `${resourceName(name)}-mesh`);

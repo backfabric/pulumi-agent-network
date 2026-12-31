@@ -54,7 +54,8 @@ type Outside<Name extends string> = Common<Name> & {
   readonly runsOn: string;
   /**
    * Its Mesh peer ID, printed when it joins. A public key, not a secret. Programs that share an ID
-   * share permissions, so each needs its own.
+   * share permissions, so each needs its own. Only model providers without `canCall` may share one:
+   * a machine can serve several through one node.
    */
   readonly peerId: string;
 };

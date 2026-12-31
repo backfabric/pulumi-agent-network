@@ -12,6 +12,10 @@ The version tells you whether you can upgrade without reading further:
 
 `npm update` installs only the first kind. The rule holds from 0.6.1 on; earlier, new features raised the middle number too. `package-lock.json` keeps the exact version. All versions are [on npm](https://www.npmjs.com/package/@backfabric/pulumi-agent-network?activeTab=versions).
 
+## 0.6.2
+
+New: several model providers may [share one node](/docs/guides/joining/#several-models-on-one-machine), and so one `peerId`.
+
 ## 0.6.1
 
 An agent keeps working when it gets a new Pod. Before, Kubernetes opened the agent's files to their group each time, and an agent that insists on private files, such as omp-a2a, refused to start. The update restarts every program once.

@@ -108,6 +108,21 @@ Start `run` with `--config agentmesh-node.yaml`, and restart it after a change t
 - The program can listen on `127.0.0.1` only. The network reaches it through the node.
 - If the program asks for a token, put it into a file and name the file in `target_auth_path`. The node sends it, and callers never see it.
 
+### Several models on one machine
+
+A machine that serves several models needs only one node. Describe a model provider for each and give them the same `peerId`:
+
+```ts
+glm: { is: "model provider", runsOn: "GPU server", api: "openai", peerId: "12D3KooW…", about: "GLM." },
+gpt_oss: { is: "model provider", runsOn: "GPU server", api: "openai", peerId: "12D3KooW…", about: "GPT-OSS." },
+```
+
+The node lists both, under `glm` and `gpt-oss`, in its `services`. Permissions stay separate: who may use one may not use the other.
+
+This works only for model providers without `canCall`. Whoever calls others needs a `peerId` of its own, because permissions to call belong to the node.
+
+### More settings
+
 Agent Mesh describes [all settings of the node](https://github.com/google/agentmesh/blob/v0.4.0/site/content/docs/reference/node-config.md).
 
 ## Good to know

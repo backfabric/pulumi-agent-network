@@ -117,7 +117,12 @@ export async function startMesh(network: Network, publish: Record<string, object
       const name = resourceName(participant);
       peers[participant] = await enroll(name, (await tell("/admin/bootstrap-tokens", { role: "mesh:role:node" })).token);
       await end(running.pop()!); // It starts again below, with its services.
-      network = { ...network, [participant]: { ...network[participant]!, peerId: peers[participant]! } as Participant };
+      const { peerId } = network[participant]!;
+      network = Object.fromEntries(Object.entries(network).map(([name, p]) => {
+        if (p.peerId !== peerId) return [name, p];
+        peers[name] = peers[participant]!; // Also those that share the node.
+        return [name, { ...p, peerId: peers[name] } as Participant];
+      }));
     }
     // The policy as it is, but for the issuer.
     const policy = JSON.parse(JSON.stringify(meshPolicy(network)).replaceAll("https://kubernetes.default.svc.cluster.local", issuer));
